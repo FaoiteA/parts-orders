@@ -246,6 +246,8 @@ a.sms{color:#86efac;text-decoration:none;white-space:nowrap;margin-left:6px}
 .grp b{font-weight:600;color:var(--acc);letter-spacing:0}
 .grp::after{content:'';flex:1;height:1px;background:var(--line)}
 .empty{text-align:center;color:var(--mut);padding:40px 10px}
+.fab.ret{background:#fb923c;font-size:26px}
+.fab.ret::after{content:'＋';position:absolute;right:6px;top:4px;font-size:14px;font-weight:700}
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:none;background:var(--acc);color:#111;font-size:30px;box-shadow:0 6px 20px #0008;cursor:pointer;z-index:6}
 .btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}
@@ -1150,6 +1152,9 @@ function render() {
     hint = `${list.length} match${list.length === 1 ? '' : 'es'}`;
     if (state.view !== 'all' && total > list.length) hint += ` · ${total - list.length} more in other views – <a data-showall>show all</a>`;
   }
+  $('addBtn').classList.toggle('ret', state.view === 'returns');
+  $('addBtn').title = state.view === 'returns' ? 'New return' : 'New order';
+  $('addBtn').textContent = state.view === 'returns' ? '↩' : '＋';
   if (state.view === 'returns') {
     const a = document.activeElement, keep = a && a.dataset && a.dataset.rf ? { id: a.dataset.id, rf: a.dataset.rf } : null;
     $('list').innerHTML = renderReturns() + (state.q ? `<div class="hint">Filtered by search “${esc(state.q)}”</div>` : '');
@@ -1217,6 +1222,13 @@ function renderReturns() {
     <div class="rsum"><span><b>${cnt.out}</b> outstanding</span><span><b>${eur(owed)}</b> awaiting credit${outs.some(r => r.credit_amount == null) ? ' <small>(est. from cost)</small>' : ''}</span>${chase ? `<span class="red"><b>${chase}</b> sent back over ${RET_CHASE_DAYS} days – chase</span>` : ''}<span class="mut"><b>${eur(got)}</b> credited so far</span></div>
     ${list.length ? `<div class="rwrap"><table class="rtable"><thead><tr><th>Part no</th><th>Description</th><th>Reason</th><th>Return date</th><th>Return ref</th><th>Credit no</th><th>Credit €</th><th>Status</th><th>Notes</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
       : `<div class="empty">${f === 'out' ? 'No returns outstanding. Mark a part as <b>Returned</b> on the daily orders, or tap ＋ Add return.' : 'Nothing here.'}</div>`}`;
+}
+// a return line not tied to an order (e.g. stock going back) – stays off the diary pages
+function openNewReturn() {
+  openEditor(null);
+  const f = $('frm'); f.elements.diary_no.value = ''; diaryAuto = false; diaryHint(); formDay = today();
+  f.elements.status.value = 'Returned'; onStatusChange();
+  $('dlgTitle').textContent = 'New return';
 }
 function exportReturnsCsv() {
   const list = rows.filter(isReturn).sort(retSort);
@@ -1925,12 +1937,7 @@ $('list').addEventListener('click', e => {
   if (e.target.closest('[data-backdiary]')) { e.stopImmediatePropagation(); goToday(); return; }
   const rf = e.target.closest('[data-retf]'); if (rf) { e.stopImmediatePropagation(); state.retFilter = rf.dataset.retf; saveState(); render(); return; }
   if (e.target.closest('[data-retcsv]')) { e.stopImmediatePropagation(); exportReturnsCsv(); return; }
-  if (e.target.closest('[data-retadd]')) {
-    e.stopImmediatePropagation(); openEditor(null);
-    const f = $('frm'); f.elements.diary_no.value = ''; diaryAuto = false; diaryHint(); formDay = today();
-    f.elements.status.value = 'Returned'; onStatusChange();
-    $('dlgTitle').textContent = 'New return'; return;
-  }
+  if (e.target.closest('[data-retadd]')) { e.stopImmediatePropagation(); openNewReturn(); return; }
   const ro = e.target.closest('[data-open]'); if (ro) { e.stopImmediatePropagation(); const r = latest(+ro.dataset.open); if (r) openEditor(r); return; }
   if (e.target.closest('.rtable')) { e.stopImmediatePropagation(); return; } // clicking into a cell just edits it
   if (e.target.closest('[data-dayorder]')) { e.stopImmediatePropagation(); state.dayOrder = state.dayOrder === 'old' ? 'new' : 'old'; saveState(); render(); return; }
@@ -1993,7 +2000,7 @@ $('csvBtn').onclick = exportCsv;
 $('views').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.view = b.dataset.v; saveState(); render(); window.scrollTo(0, 0); };
 $('banner').onclick = () => { state.view = $('banner').dataset.v; saveState(); render(); };
 $('refreshBtn').onclick = () => { load(); loadCatalog(false); };
-$('addBtn').onclick = () => openEditor(null);
+$('addBtn').onclick = () => state.view === 'returns' ? openNewReturn() : openEditor(null);
 $('xBtn').onclick = () => $('dlg').close();
 $('bellBtn').onclick = async () => {
   if (!('Notification' in window)) return toast('Notifications not supported on this browser', true);
