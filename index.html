@@ -161,6 +161,47 @@ a.sms{color:#86efac;text-decoration:none;white-space:nowrap;margin-left:6px}
 @keyframes slL{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
 @keyframes slR{from{transform:translateX(-48px);opacity:0}to{transform:none;opacity:1}}
 .ocard .ohead{font-weight:600}
+/* returns sheet */
+.sec.rsec{color:#fb923c}
+.rtabs{display:flex;gap:4px;flex-wrap:wrap}
+.rtabs button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px 10px;font-size:12px;cursor:pointer;color:var(--text)}
+.rtabs button b{color:var(--mut);margin-left:4px;font-weight:600}
+.rtabs button.on{background:#fb923c;border-color:#fb923c;color:#111}.rtabs button.on b{color:#111}
+.rsum{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;margin:0 2px 10px}
+.rsum b{font-size:16px}.rsum small{color:var(--mut)}
+.rwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.rtable{width:100%;border-collapse:collapse;font-size:13px}
+.rtable th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);padding:8px;background:var(--card2);position:sticky;top:0;white-space:nowrap}
+.rtable td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+.rtable td small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.rtable td small.red{color:var(--red)}
+.rtable input,.rtable select,.rtable textarea{padding:6px 8px;font-size:13px;border-radius:8px;min-width:0}
+.rtable textarea{resize:vertical;min-height:32px;min-width:160px}
+.rtable td[data-l="Part no"]{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+.rtable td[data-l="Description"]{min-width:180px}
+.rtable td[data-l="Return date"] input{min-width:130px}
+.rtable td[data-l="Credit €"] input{max-width:96px}
+.rtable .q{color:var(--acc);font-weight:600}
+.rtable td[data-l="Status"] select{min-width:122px}
+.rtable a.ropen{color:var(--text);cursor:pointer;text-decoration:none;font-weight:600}
+.rtable a.ropen:hover{color:var(--acc);text-decoration:underline}
+.rtable tr.chase td{background:#2a1215}
+.rtable tr.done td{opacity:.7}
+.rsel{font-weight:600}
+.rs-Togoback{color:#fb923c!important}.rs-Sentback{color:var(--blue)!important}.rs-Credited{color:var(--green)!important}.rs-Refused{color:var(--red)!important}
+.rtag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;background:#2b1d10;border:1px solid #7c4a14;margin-top:5px}
+@media(max-width:800px){
+  .rwrap{border:none;overflow:visible}
+  .rtable thead{display:none}
+  .rtable,.rtable tbody,.rtable tr,.rtable td{display:block;width:100%}
+  .rtable tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:6px 4px;background:var(--card)}
+  .rtable tr.chase{border-color:var(--red)}
+  .rtable td{border:none;display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;padding:4px 8px}
+  .rtable td::before{content:attr(data-l);font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+  .rtable td[data-l="Credit €"] input{max-width:none}
+  .rtable td small{grid-column:2}
+  .rtable td[data-l="Description"] small{grid-column:2}
+}
 /* day page = timeline: one order per row, time on the left */
 .pbody.tl{display:block!important}
 .trow{display:grid;grid-template-columns:86px 1fr;gap:0;align-items:stretch}
@@ -316,6 +357,7 @@ dialog::backdrop{background:#000a}
     <button data-v="damaged" class="warn">Damaged<b id="c_damaged"></b></button>
     <button data-v="arrived">Arrived<b id="c_arrived"></b></button>
     <button data-v="upcoming">Upcoming reminders<b id="c_upcoming"></b></button>
+    <button data-v="returns" class="warn">↩ Returns<b id="c_returns"></b></button>
     <button data-v="closed">Closed<b id="c_closed"></b></button>
     <button data-v="all">All<b id="c_all"></b></button>
   </nav>
@@ -380,6 +422,19 @@ dialog::backdrop{background:#000a}
           <div><label>Date found</label><input name="damaged_date" type="date"></div>
           <div></div>
           <div class="full"><label>Damage details</label><textarea name="damage_notes" rows="2" placeholder="What's damaged, packaging condition, who delivered…"></textarea></div>
+        </div>
+      </div>
+
+      <div class="sec rsec hidden" id="retSec">↩ Return</div>
+      <div id="retFields" class="full hidden">
+        <div class="fb" style="padding:0">
+          <div><label>Return status</label><select name="return_status" id="retStatusSel"><option value=""></option></select></div>
+          <div><label>Reason</label><input name="return_reason" list="retReasons" placeholder="e.g. Wrong part"><datalist id="retReasons"></datalist></div>
+          <div><label>Return ref / docket</label><input name="return_ref" placeholder="Supplier RA or docket no"></div>
+          <div><label>Credit no</label><input name="credit_no"></div>
+          <div><label>Credit (€)</label><input name="credit_amount" type="number" step="0.01" inputmode="decimal"></div>
+          <div><label>Credit date</label><input name="credit_date" type="date"></div>
+          <div class="full"><label>Return notes</label><textarea name="return_notes" rows="2" placeholder="Who collected it, chased when, anything else…"></textarea></div>
         </div>
       </div>
 
@@ -569,11 +624,11 @@ const STATUS_DATES = {
 };
 const DMG_STATUSES =['Reported','Claim submitted','Replacement ordered','Awaiting credit','Resolved'];
 const DMG_NOTE = 'Follow up damaged part';
-const FIELDS = ['description','part_number','qty','supplier','diary_no','order_ref','status','cost','vehicle_reg','customer','customer_phone','job_ref','ordered_by','ordered_date','eta_date','received_date','customer_told','collected_date','returned_date','cancelled_date','damaged','damage_status','damage_ref','damaged_date','damage_notes','reminder_date','reminder_note','reminder_done','notes'];
+const FIELDS = ['description','part_number','qty','supplier','diary_no','order_ref','status','cost','vehicle_reg','customer','customer_phone','job_ref','ordered_by','ordered_date','eta_date','received_date','customer_told','collected_date','returned_date','cancelled_date','damaged','damage_status','damage_ref','damaged_date','damage_notes','return_status','return_reason','return_ref','credit_no','credit_amount','credit_date','return_notes','reminder_date','reminder_note','reminder_done','notes'];
 const BOOLS = ['damaged','reminder_done'];
 // fields shared by every part on a multi-part order – editing one updates them all
 const SHARED = ['diary_no','order_ref','supplier','ordered_by']; // customer details are per part (one order can cover several customers)
-const SEARCH_FIELDS = ['diary_no','customer_phone','part_number','description','supplier','order_ref','customer','vehicle_reg','job_ref','notes','reminder_note','ordered_by','status','damage_status','damage_ref','damage_notes'];
+const SEARCH_FIELDS = ['credit_no','return_ref','return_reason','return_notes','diary_no','customer_phone','part_number','description','supplier','order_ref','customer','vehicle_reg','job_ref','notes','reminder_note','ordered_by','status','damage_status','damage_ref','damage_notes'];
 
 // own session key so signing in here never changes how Stock Take (same domain + project) talks to Supabase
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'parts-orders-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -682,7 +737,7 @@ let fuNext = '';
 let pvPath = null;
 let pageDay = null, pageAnim = '';
 
-const VIEWS_LIST = ['open','overdue','reminders','damaged','duein','backorder','tell','shelf','arrived','upcoming','closed','all'];
+const VIEWS_LIST = ['returns','open','overdue','reminders','damaged','duein','backorder','tell','shelf','arrived','upcoming','closed','all'];
 // every launch: today's diary page, All orders, no leftover search/filters
 // (a link like ?view=reminders from the email still opens that tab)
 Object.assign(state, { mode: 'pages', view: 'all', q: '', status: '', supplier: '', from: '', to: '' });
@@ -717,6 +772,7 @@ const smsHref = (phone, list) => `sms:${telNo(phone)}?body=${encodeURIComponent(
 const smsLink = (phone, list) => phone && list.length ? `<a class="sms" href="${esc(smsHref(phone, list))}" data-sms="${list.map(s => s.id).join(',')}">💬 Text</a>` : '';
 let boOpen = false;
 const VIEWS = {
+  returns: r => isRetOut(r),
   open: r => OPEN.includes(r.status),
   overdue: isOverdue,
   reminders: isRemDue,
@@ -802,7 +858,7 @@ function clean(patch) {
   for (const k of Object.keys(patch)) {
     let v = patch[k];
     if (typeof v === 'string') { v = v.trim(); if (v === '') v = null; }
-    if ((k === 'qty' || k === 'cost') && v != null) v = Number(v);
+    if ((k === 'qty' || k === 'cost' || k === 'credit_amount') && v != null) v = Number(v);
     if (k === 'vehicle_reg' && v) v = v.toUpperCase();
     if (BOOLS.includes(k)) v = !!v;
     out[k] = v;
@@ -821,6 +877,17 @@ function sideEffects(patch, base) {
     if (!get('reminder_date') || get('reminder_done')) { patch.reminder_date = addDays(2); patch.reminder_note = get('reminder_note') && !get('reminder_done') ? get('reminder_note') : DMG_NOTE; patch.reminder_done = false; }
   }
   if (patch.damage_status === 'Resolved' && get('reminder_note') === DMG_NOTE && !get('reminder_done')) patch.reminder_done = true;
+  // returns: marking Returned starts a return with whatever we already know
+  if (patch.status === 'Returned') {
+    if (!get('return_status')) patch.return_status = 'To go back';
+    if (!get('return_reason') && get('damaged')) patch.return_reason = 'Damaged';
+    if (!get('return_ref') && get('damage_ref')) patch.return_ref = get('damage_ref');
+  }
+  if (patch.credit_no && !get('credit_date')) patch.credit_date = today();
+  if (patch.credit_no && get('return_status') !== 'Refused' && get('return_status') !== 'Credited') patch.return_status = 'Credited';
+  if (patch.return_status === 'Credited' && !get('credit_date')) patch.credit_date = today();
+  if (patch.return_status === 'Sent back' && !get('returned_date')) patch.returned_date = today();
+  if (patch.return_status && get('status') !== 'Returned' && !get('return_only')) patch.status = 'Returned';
   if ('reminder_date' in patch && patch.reminder_date !== (base?.reminder_date ?? null)) { patch.reminder_emailed = false; if (patch.reminder_date && !patch.reminder_done) patch.reminder_done = false; }
   return patch;
 }
@@ -975,7 +1042,8 @@ function card(r) {
   if ((r.status === 'Arrived' || OPEN.includes(r.status)) && !r.damaged) qa.push(`<button data-act="damage">⚠ Damaged</button>`);
   if (dmg) qa.push(`<button data-act="followup">💬 Follow up</button>`);
   if (rd) qa.push(`<button data-act="remdone">✓ Reminder done</button><button data-act="snooze">Snooze 1 day</button>`);
-  const tag = r.damaged ? `<div><span class="dtag ${dmg ? '' : 'res'}">DAMAGED · ${esc(r.damage_status || 'Reported')}${r.damage_ref ? ' · ' + esc(r.damage_ref) : ''}</span></div>` : '';
+  const tag = (r.damaged ? `<div><span class="dtag ${dmg ? '' : 'res'}">DAMAGED · ${esc(r.damage_status || 'Reported')}${r.damage_ref ? ' · ' + esc(r.damage_ref) : ''}</span></div>` : '') +
+    (isReturn(r) ? `<div><span class="rtag rs-${retStat(r).replace(/\s/g, '')}">↩ RETURN · ${esc(retStat(r))}${r.credit_no ? ' · credit ' + esc(r.credit_no) : ''}</span></div>` : '');
   return `<article class="card st${si} ${od ? 'od' : ''} ${dmg ? 'dmg' : ''}" data-id="${r.id}">
     <div class="row1"><span class="desc">${esc(r.description)}</span>${statusPick(r)}</div>
     ${line0 ? `<div class="meta">${line0}</div>` : ''}
@@ -1082,6 +1150,12 @@ function render() {
     hint = `${list.length} match${list.length === 1 ? '' : 'es'}`;
     if (state.view !== 'all' && total > list.length) hint += ` · ${total - list.length} more in other views – <a data-showall>show all</a>`;
   }
+  if (state.view === 'returns') {
+    const a = document.activeElement, keep = a && a.dataset && a.dataset.rf ? { id: a.dataset.id, rf: a.dataset.rf } : null;
+    $('list').innerHTML = renderReturns() + (state.q ? `<div class="hint">Filtered by search “${esc(state.q)}”</div>` : '');
+    if (keep) { const el = $('list').querySelector(`[data-rf="${keep.rf}"][data-id="${keep.id}"]`); if (el) el.focus(); }
+    return;
+  }
   const hintHtml = hint ? `<div class="hint">${hint}</div>` : '';
   const searching = !!(state.q || state.status || state.supplier || state.from || state.to);
   if (state.mode === 'pages' && !ACTION_VIEWS.includes(state.view) && !searching) { $('list').innerHTML = hintHtml + renderPages(list); pageAnim = ''; return; }
@@ -1099,6 +1173,61 @@ function render() {
     (list.length ? withHeadings(list) : `<div class="empty">${rows.length ? 'Nothing here.' : 'No orders yet – tap ＋ to add one.'}</div>`);
 }
 
+// ---- returns ----
+const RET_STATUSES = ['To go back', 'Sent back', 'Credited', 'Refused'];
+const RET_REASONS = ['Wrong part', 'Damaged', 'Faulty', 'Not needed', 'Ordered in error', 'Customer cancelled', 'Surplus stock', 'Duplicate delivery'];
+const isReturn = r => r.status === 'Returned' || !!r.return_status;
+const retStat = r => r.return_status || 'To go back';
+const isRetOut = r => isReturn(r) && (retStat(r) === 'To go back' || retStat(r) === 'Sent back');
+const retValue = r => r.credit_amount != null ? Number(r.credit_amount) : (r.cost != null ? Number(r.cost) * (r.qty != null ? Number(r.qty) : 1) : null);
+const retAge = r => r.returned_date ? -daysTo(r.returned_date) : null; // days since it went back
+const RET_CHASE_DAYS = 30;
+const isRetChase = r => retStat(r) === 'Sent back' && retAge(r) != null && retAge(r) > RET_CHASE_DAYS;
+function retSort(a, b) {
+  const o = s => ({ 'To go back': 0, 'Sent back': 1, 'Refused': 2, 'Credited': 3 }[retStat(s)]);
+  if (o(a) !== o(b)) return o(a) - o(b);
+  if (retStat(a) === 'Credited') return (b.credit_date || '').localeCompare(a.credit_date || '');
+  return (a.returned_date || '9999').localeCompare(b.returned_date || '9999') || a.id - b.id; // oldest first = chase first
+}
+function renderReturns() {
+  const f = state.retFilter || 'out';
+  const all = rows.filter(isReturn).filter(r => matchSearch(r, state.q));
+  const cnt = { out: all.filter(isRetOut).length, credited: all.filter(r => retStat(r) === 'Credited').length, refused: all.filter(r => retStat(r) === 'Refused').length, all: all.length };
+  const list = all.filter(r => f === 'all' ? true : f === 'out' ? isRetOut(r) : f === 'credited' ? retStat(r) === 'Credited' : retStat(r) === 'Refused').sort(retSort);
+  const outs = all.filter(isRetOut), owed = outs.reduce((n, r) => n + (retValue(r) || 0), 0), chase = outs.filter(isRetChase).length;
+  const credited = all.filter(r => retStat(r) === 'Credited'), got = credited.reduce((n, r) => n + (r.credit_amount != null ? Number(r.credit_amount) : 0), 0);
+  const eur = n => '€' + n.toFixed(2);
+  const sel = (r, k, opts) => `<select data-rf="${k}" data-id="${r.id}" class="rsel rs-${(retStat(r)).replace(/\s/g, '')}">${opts.map(o => `<option ${o === (k === 'return_status' ? retStat(r) : r[k]) ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+  const inp = (r, k, type, ph) => `<input data-rf="${k}" data-id="${r.id}" ${type ? `type="${type}"` : ''} ${type === 'number' ? 'step="0.01" inputmode="decimal"' : ''} value="${esc(r[k] ?? '')}" placeholder="${ph || ''}" ${k === 'return_reason' ? 'list="retReasons"' : ''}>`;
+  const row = r => `<tr class="${isRetChase(r) ? 'chase' : ''} ${retStat(r) === 'Credited' ? 'done' : ''}">
+      <td data-l="Part no"><a class="ropen" data-open="${r.id}">${esc(r.part_number || '—')}</a></td>
+      <td data-l="Description"><a class="ropen" data-open="${r.id}">${esc(r.description)}</a>${r.qty != null && Number(r.qty) !== 1 ? ` <span class="q">×${esc(r.qty)}</span>` : ''}<small>${esc([r.supplier, r.diary_no && '#' + r.diary_no, r.order_ref && 'Sup ref ' + r.order_ref, r.vehicle_reg].filter(Boolean).join(' · '))}</small></td>
+      <td data-l="Reason">${inp(r, 'return_reason', '', 'Reason')}</td>
+      <td data-l="Return date">${inp(r, 'returned_date', 'date')}${isRetChase(r) ? `<small class="red">${retAge(r)} days – chase</small>` : ''}</td>
+      <td data-l="Return ref">${inp(r, 'return_ref', '', 'RA / docket')}</td>
+      <td data-l="Credit no">${inp(r, 'credit_no', '', 'Credit no')}</td>
+      <td data-l="Credit €">${inp(r, 'credit_amount', 'number', retValue(r) != null && r.credit_amount == null ? '~' + retValue(r).toFixed(2) : '€')}</td>
+      <td data-l="Status">${sel(r, 'return_status', RET_STATUSES)}</td>
+      <td data-l="Notes"><textarea data-rf="return_notes" data-id="${r.id}" rows="1" placeholder="Notes">${esc(r.return_notes || '')}</textarea></td>
+    </tr>`;
+  const tabs = [['out', 'Outstanding'], ['credited', 'Credited'], ['refused', 'Refused'], ['all', 'All']].map(([k, l]) => `<button data-retf="${k}" class="${f === k ? 'on' : ''}">${l}<b>${cnt[k] || ''}</b></button>`).join('');
+  return `<div class="ptools"><button data-backdiary>‹ Back to diary</button><span class="ltitle">↩ Returns</span>
+      <span class="rtabs">${tabs}</span>
+      <button data-retadd>＋ Add return</button><button data-retcsv>⬇ Export</button></div>
+    <div class="rsum"><span><b>${cnt.out}</b> outstanding</span><span><b>${eur(owed)}</b> awaiting credit${outs.some(r => r.credit_amount == null) ? ' <small>(est. from cost)</small>' : ''}</span>${chase ? `<span class="red"><b>${chase}</b> sent back over ${RET_CHASE_DAYS} days – chase</span>` : ''}<span class="mut"><b>${eur(got)}</b> credited so far</span></div>
+    ${list.length ? `<div class="rwrap"><table class="rtable"><thead><tr><th>Part no</th><th>Description</th><th>Reason</th><th>Return date</th><th>Return ref</th><th>Credit no</th><th>Credit €</th><th>Status</th><th>Notes</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
+      : `<div class="empty">${f === 'out' ? 'No returns outstanding. Mark a part as <b>Returned</b> on the daily orders, or tap ＋ Add return.' : 'Nothing here.'}</div>`}`;
+}
+function exportReturnsCsv() {
+  const list = rows.filter(isReturn).sort(retSort);
+  const cols = [['Part no', 'part_number'], ['Description', 'description'], ['Qty', 'qty'], ['Supplier', 'supplier'], ['Order no', 'diary_no'], ['Sup ref', 'order_ref'], ['Reg', 'vehicle_reg'], ['Reason', 'return_reason'], ['Return date', 'returned_date'], ['Return ref', 'return_ref'], ['Status', r => retStat(r)], ['Credit no', 'credit_no'], ['Credit €', 'credit_amount'], ['Credit date', 'credit_date'], ['Cost', 'cost'], ['Notes', 'return_notes']];
+  const q = v => { v = v ?? ''; v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = [cols.map(c => c[0]).join(','), ...list.map(r => cols.map(([, k]) => q(typeof k === 'function' ? k(r) : r[k])).join(','))].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+  a.download = `returns-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  toast(`Exported ${list.length} returns`);
+}
 const ACTION_VIEWS = ['overdue','reminders','damaged','upcoming','duein','backorder','tell','shelf'];
 const VIEW_TITLES = { overdue: '⚠ Overdue', reminders: '🔔 Reminders due', damaged: '💥 Damaged', upcoming: '🔔 Upcoming reminders', duein: '📦 Due in today', backorder: '⏳ Back orders', tell: '📞 Arrived – customer not told', shelf: `🗄 On the shelf ${SHELF_DAYS}+ days` };
 // small alert chips (replaces the old banner) – tap to open that tab
@@ -1147,7 +1276,7 @@ function timeRow(it) {
 // ---- page view: one diary day per screen, swipe / arrows to turn ----
 function renderPages(list) {
   const t = today();
-  const items = buildItems(list.slice().sort(diaryCmp));
+  const items = buildItems(list.filter(r => !r.return_only).sort(diaryCmp));
   const byDay = new Map(), todo = [];
   for (const it of items) {
     const ds = orderDay(it.rows[0]);
@@ -1523,6 +1652,7 @@ async function saveNew() {
   if (diaryAuto && data.diary_no && !newGroup) { data.diary_no = freeDiary(diaryNo()); if (data.ordered_date) data.ordered_date = today(); }
   const group = newGroup || (lines.length ? uuid() : null);
   const blank = { reminder_date: null, reminder_note: null, reminder_done: false, damaged: false, damage_status: null, damage_ref: null, damaged_date: null, damage_notes: null };
+  if (state.view === 'returns' && data.status === 'Returned') data.return_only = true;
   const recs = [{ ...data, order_group: group }, ...lines.map(l => ({ ...data, ...blank, ...l, order_group: group }))];
   return insertRows(recs);
 }
@@ -1644,6 +1774,15 @@ function toggleCloseDates() {
   const f = $('frm'), s = f.elements.status.value;
   $('wReturned').classList.toggle('hidden', s !== 'Returned' && !f.elements.returned_date.value);
   $('wCancelled').classList.toggle('hidden', s !== 'Cancelled' && !f.elements.cancelled_date.value);
+  // Return section: shown once a part is marked Returned (or already has return details)
+  const showRet = s === 'Returned' || ['return_status','return_reason','return_ref','credit_no','credit_amount','return_notes'].some(k => f.elements[k].value);
+  $('retSec').classList.toggle('hidden', !showRet); $('retFields').classList.toggle('hidden', !showRet);
+  if (s === 'Returned' && !f.elements.return_status.value) {
+    // pre-fill as much as we know
+    f.elements.return_status.value = 'To go back';
+    if (!f.elements.return_reason.value && f.elements.damaged.checked) f.elements.return_reason.value = 'Damaged';
+    if (!f.elements.return_ref.value && f.elements.damage_ref.value) f.elements.return_ref.value = f.elements.damage_ref.value;
+  }
 }
 function showAdded(r) { $('addedOut').value = r?.created_at ? fmtDT(r.created_at) : 'On save'; }
 // status picked in the form → fill matching date(s) straight away
@@ -1784,6 +1923,16 @@ window.addEventListener('resize', setHH); setHH();
 $('list').addEventListener('click', e => {
   const pg = e.target.closest('[data-pg]'); if (pg && !pg.disabled) { e.stopImmediatePropagation(); goPage(pg.dataset.pg); return; }
   if (e.target.closest('[data-backdiary]')) { e.stopImmediatePropagation(); goToday(); return; }
+  const rf = e.target.closest('[data-retf]'); if (rf) { e.stopImmediatePropagation(); state.retFilter = rf.dataset.retf; saveState(); render(); return; }
+  if (e.target.closest('[data-retcsv]')) { e.stopImmediatePropagation(); exportReturnsCsv(); return; }
+  if (e.target.closest('[data-retadd]')) {
+    e.stopImmediatePropagation(); openEditor(null);
+    const f = $('frm'); f.elements.diary_no.value = ''; diaryAuto = false; diaryHint(); formDay = today();
+    f.elements.status.value = 'Returned'; onStatusChange();
+    $('dlgTitle').textContent = 'New return'; return;
+  }
+  const ro = e.target.closest('[data-open]'); if (ro) { e.stopImmediatePropagation(); const r = latest(+ro.dataset.open); if (r) openEditor(r); return; }
+  if (e.target.closest('.rtable')) { e.stopImmediatePropagation(); return; } // clicking into a cell just edits it
   if (e.target.closest('[data-dayorder]')) { e.stopImmediatePropagation(); state.dayOrder = state.dayOrder === 'old' ? 'new' : 'old'; saveState(); render(); return; }
   if (e.target.closest('[data-backup]')) { e.stopImmediatePropagation(); downloadBackup(true); return; }
   if (e.target.closest('[data-goodsin]')) { e.stopImmediatePropagation(); openGoodsIn(); return; }
@@ -1807,6 +1956,14 @@ $('list').addEventListener('click', e => {
   const md = e.target.closest('[data-mode]'); if (md) { e.stopImmediatePropagation(); state.mode = md.dataset.mode; saveState(); render(); window.scrollTo(0, 0); }
 }, true);
 $('list').addEventListener('change', async e => {
+  const cell = e.target.closest('[data-rf]');
+  if (cell) {
+    const r = latest(+cell.dataset.id); if (!r) return;
+    const k = cell.dataset.rf, v = cell.value;
+    if (String(r[k] ?? '') === String(v)) return;
+    if (await updateRow(r, { [k]: v })) toast(k === 'credit_no' && v ? 'Credit no saved – marked Credited' : 'Saved');
+    return;
+  }
   const ps = e.target.closest('select.pstat');
   if (ps) {
     const r = latest(+ps.dataset.sid); if (!r) return;
@@ -1922,6 +2079,10 @@ $('grpBox').addEventListener('change', async e => {
 
 $('dmgChk').addEventListener('change', toggleDmg);
 $('statusSel').addEventListener('change', onStatusChange);
+$('retStatusSel').innerHTML = '<option value=""></option>' + RET_STATUSES.map(s => `<option>${s}</option>`).join('');
+$('retReasons').innerHTML = RET_REASONS.map(s => `<option value="${s}">`).join('');
+['return_status','return_reason','return_ref','credit_no','credit_amount','return_notes'].forEach(k => $('frm').elements[k].addEventListener('change', toggleCloseDates));
+$('frm').elements.credit_no.addEventListener('change', () => { const f = $('frm'); if (f.elements.credit_no.value && !['Credited','Refused'].includes(f.elements.return_status.value)) { f.elements.return_status.value = 'Credited'; if (!f.elements.credit_date.value) f.elements.credit_date.value = today(); } });
 $('diaryIn').addEventListener('input', () => { diaryAuto = false; onDiaryTyped(); });
 // keep an untouched auto diary no in step with the clock while a new order is open
 setInterval(() => { if (diaryAuto && $('dlg').open && !editing) { $('diaryIn').value = freeDiary(diaryNo()); diaryHint(); } }, 15000);
