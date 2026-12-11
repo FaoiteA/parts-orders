@@ -185,7 +185,13 @@ a.sms{color:#86efac;text-decoration:none;white-space:nowrap;margin-left:6px}
 .rtable td[data-l="Status"] select{min-width:122px}
 .rtable a.ropen{color:var(--text);cursor:pointer;text-decoration:none;font-weight:600}
 .rtable a.ropen:hover{color:var(--acc);text-decoration:underline}
+.rtable tr.owed td{background:#2a2108}
+.rtable tr.owed td:first-child{box-shadow:inset 5px 0 0 #f59e0b}
+.rtable tr.owed [data-rf="credit_no"]{border:2px dashed #f59e0b;background:#1f1a0c}
+.rtable tr.owed [data-rf="credit_no"]::placeholder{color:#f59e0b}
 .rtable tr.chase td{background:#2a1215}
+.rtable tr.chase td:first-child{box-shadow:inset 5px 0 0 var(--red)}
+.rtable tr.chase [data-rf="credit_no"]{border-color:var(--red)}
 .rtable tr.done td{opacity:.7}
 .rsel{font-weight:600}
 .rs-Togoback{color:#fb923c!important}.rs-Sentback{color:var(--blue)!important}.rs-Credited{color:var(--green)!important}.rs-Refused{color:var(--red)!important}
@@ -195,7 +201,9 @@ a.sms{color:#86efac;text-decoration:none;white-space:nowrap;margin-left:6px}
   .rtable thead{display:none}
   .rtable,.rtable tbody,.rtable tr,.rtable td{display:block;width:100%}
   .rtable tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:6px 4px;background:var(--card)}
-  .rtable tr.chase{border-color:var(--red)}
+  .rtable tr.owed{border:2px solid #f59e0b;background:#2a2108}
+  .rtable tr.owed td{background:transparent;box-shadow:none!important}
+  .rtable tr.chase{border-color:var(--red);background:#2a1215}
   .rtable td{border:none;display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;padding:4px 8px}
   .rtable td::before{content:attr(data-l);font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
   .rtable td[data-l="Credit €"] input{max-width:none}
@@ -1204,13 +1212,13 @@ function renderReturns() {
   const eur = n => '€' + n.toFixed(2);
   const sel = (r, k, opts) => `<select data-rf="${k}" data-id="${r.id}" class="rsel rs-${(retStat(r)).replace(/\s/g, '')}">${opts.map(o => `<option ${o === (k === 'return_status' ? retStat(r) : r[k]) ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
   const inp = (r, k, type, ph) => `<input data-rf="${k}" data-id="${r.id}" ${type ? `type="${type}"` : ''} ${type === 'number' ? 'step="0.01" inputmode="decimal"' : ''} value="${esc(r[k] ?? '')}" placeholder="${ph || ''}" ${k === 'return_reason' ? 'list="retReasons"' : ''}>`;
-  const row = r => `<tr class="${isRetChase(r) ? 'chase' : ''} ${retStat(r) === 'Credited' ? 'done' : ''}">
+  const row = r => `<tr class="${isRetChase(r) ? 'chase' : ''} ${isRetOut(r) ? 'owed' : ''} ${retStat(r) === 'Credited' ? 'done' : ''}">
       <td data-l="Part no"><a class="ropen" data-open="${r.id}">${esc(r.part_number || '—')}</a></td>
       <td data-l="Description"><a class="ropen" data-open="${r.id}">${esc(r.description)}</a>${r.qty != null && Number(r.qty) !== 1 ? ` <span class="q">×${esc(r.qty)}</span>` : ''}<small>${esc([r.supplier, r.diary_no && '#' + r.diary_no, r.order_ref && 'Sup ref ' + r.order_ref, r.vehicle_reg].filter(Boolean).join(' · '))}</small></td>
       <td data-l="Reason">${inp(r, 'return_reason', '', 'Reason')}</td>
       <td data-l="Return date">${inp(r, 'returned_date', 'date')}${isRetChase(r) ? `<small class="red">${retAge(r)} days – chase</small>` : ''}</td>
       <td data-l="Return ref">${inp(r, 'return_ref', '', 'RA / docket')}</td>
-      <td data-l="Credit no">${inp(r, 'credit_no', '', 'Credit no')}</td>
+      <td data-l="Credit no">${inp(r, 'credit_no', '', isRetOut(r) ? 'Awaiting credit' : 'Credit no')}</td>
       <td data-l="Credit €">${inp(r, 'credit_amount', 'number', retValue(r) != null && r.credit_amount == null ? '~' + retValue(r).toFixed(2) : '€')}</td>
       <td data-l="Status">${sel(r, 'return_status', RET_STATUSES)}</td>
       <td data-l="Notes"><textarea data-rf="return_notes" data-id="${r.id}" rows="1" placeholder="Notes">${esc(r.return_notes || '')}</textarea></td>
